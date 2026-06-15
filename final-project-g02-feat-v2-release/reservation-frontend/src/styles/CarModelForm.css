@@ -1,0 +1,235 @@
+.add-car-container {
+    min-height: 100vh;
+    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+    padding: 40px 20px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+.back-button {
+    background: rgba(255, 255, 255, 0.1) !important;
+    border: 1px solid rgba(255, 255, 255, 0.2) !important;
+    color: white !important;
+    padding: 12px 24px !important;
+    border-radius: 12px !important;
+    cursor: pointer;
+    font-size: 16px !important;
+    font-weight: 600 !important;
+    margin-bottom: 24px;
+    backdrop-filter: blur(10px);
+    transition: all 0.3s ease;
+}
+
+.back-button:hover {
+    background: rgba(255, 255, 255, 0.2) !important;
+    border-color: rgba(255, 255, 255, 0.3) !important;
+    transform: translateX(-4px);
+}
+
+.add-car-form {
+    max-width: 1200px;
+    margin: 0 auto;
+    background: #262729;
+    border-radius: 24px;
+    padding: 48px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.add-car-title {
+    font-size: 36px;
+    font-weight: 700;
+    color: #ffffff;
+    margin-bottom: 12px;
+    text-align: center;
+}
+
+.add-car-title + p {
+    text-align: center;
+    color: #a0aec0;
+    margin-bottom: 40px;
+    font-size: 16px;
+}
+
+/* Sezioni */
+.form-section {
+    margin-bottom: 40px;
+}
+
+.section-title {
+    font-size: 20px;
+    font-weight: 600;
+    color: #e2e8f0;
+    margin-bottom: 24px;
+    padding-bottom: 12px;
+    border-bottom: 2px solid rgba(255, 255, 255, 0.1);
+}
+
+/* Grid responsive per i campi */
+.form-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+}
+
+/* Input Groups */
+.add-car-input-group,
+.add-car-select-group {
+    display: flex;
+    flex-direction: column;
+}
+
+.add-car-form > .add-car-input-group,
+.add-car-form > .add-car-select-group {
+    display: inline-block;
+    width: calc(33.333% - 16px);
+    vertical-align: top;
+    margin-right: 24px;
+    margin-bottom: 24px;
+}
+
+.add-car-form > .add-car-input-group:nth-child(3n),
+.add-car-form > .add-car-select-group:nth-child(3n) {
+    margin-right: 0;
+}
+
+.add-car-label {
+    display: block;
+    font-size: 14px;
+    font-weight: 600;
+    color: #cbd5e0;
+    margin-bottom: 8px;
+}
+
+.add-car-input,
+.add-car-select {
+    width: 100%;
+    padding: 15px 20px;
+    border: 2px solid rgba(255, 255, 255, 0.1);
+    border-radius: 12px;
+    font-size: 16px;
+    transition: all 0.3s ease;
+    outline: none;
+    background: #1a1a1a;
+    color: #ffffff;
+    box-sizing: border-box;
+}
+
+.add-car-input:focus,
+.add-car-select:focus {
+    border-color: #667eea;
+    box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.2);
+    background: #222222;
+}
+
+.add-car-input::placeholder {
+    color: #4a5568;
+}
+
+/* Styling per le options del select in dark mode */
+.add-car-select option {
+    background: #1a1a1a;
+    color: #ffffff;
+}
+
+/* Checkbox */
+.checkbox-container {
+    margin-top: 24px;
+    display: flex;
+    align-items: center;
+    padding: 20px;
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 12px;
+    cursor: pointer;
+    transition: background 0.3s ease;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.checkbox-container:hover {
+    background: rgba(255, 255, 255, 0.08);
+}
+
+.add-car-checkbox {
+    width: 20px;
+    height: 20px;
+    cursor: pointer;
+    margin-right: 12px;
+    accent-color: #667eea;
+}
+
+.checkbox-container label {
+    font-size: 16px;
+    font-weight: 600;
+    color: #e2e8f0;
+    cursor: pointer;
+    margin: 0;
+}
+
+/* Submit Button */
+.add-car-submit-group {
+    display: flex;
+    justify-content: center;
+    margin-top: 40px;
+}
+
+.add-car-submit-btn {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border: none;
+    padding: 16px 48px;
+    border-radius: 12px;
+    font-size: 18px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4);
+    transition: all 0.3s ease;
+}
+
+.add-car-submit-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 15px 35px rgba(102, 126, 234, 0.5);
+}
+
+.add-car-submit-btn:active {
+    transform: translateY(0);
+}
+
+/* Responsive */
+@media (max-width: 1024px) {
+    .add-car-form > .add-car-input-group,
+    .add-car-form > .add-car-select-group {
+        width: calc(50% - 12px);
+    }
+
+    .add-car-form > .add-car-input-group:nth-child(3n) {
+        margin-right: 24px;
+    }
+
+    .add-car-form > .add-car-input-group:nth-child(2n),
+    .add-car-form > .add-car-select-group:nth-child(2n) {
+        margin-right: 0;
+    }
+
+    .form-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 768px) {
+    .add-car-form {
+        padding: 32px 24px;
+    }
+
+    .add-car-title {
+        font-size: 28px;
+    }
+
+    .add-car-form > .add-car-input-group,
+    .add-car-form > .add-car-select-group {
+        width: 100%;
+        margin-right: 0;
+    }
+
+    .form-grid {
+        grid-template-columns: 1fr;
+    }
+}

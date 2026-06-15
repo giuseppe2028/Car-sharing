@@ -1,0 +1,66 @@
+.vehicle-card {
+    width:400px; /* larghezza fissa */
+    min-height: 300px;
+    background-color: #1a1a1a;
+    color: white;
+    padding: 0.3rem;
+    border-radius: 12px;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
+    font-size: 0.85rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    text-align: center;
+}
+
+
+.vehicle-brand {
+    font-size: 1.2rem;
+    margin-bottom: 0.5rem;
+    text-align: center;
+}
+
+.vehicle-image {
+    display: block;
+    margin: 0 auto;
+    width: 80%; /* opzionale, o lascialo come prima */
+    max-height: 150px;
+    object-fit: cover;
+    border-radius: 8px;
+}
+
+.vehicle-info-grid {
+    display: flex;
+    gap: 1rem;
+    justify-content: space-between;
+}
+
+.info-column {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    flex: 1;
+}
+
+.info-text {
+    margin: 0;
+    font-size: 0.75rem;
+}
+
+.pending {
+    color: orange;
+}
+
+.completed {
+    color: lightgreen;
+}
+
+.vehicle-score {
+    margin-top: 10px;
+    font-size: 1rem;
+}
+
+.warning-text {
+    color: red;
+    font-weight: bold;
+}

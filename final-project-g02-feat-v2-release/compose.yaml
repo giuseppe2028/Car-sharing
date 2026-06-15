@@ -1,0 +1,395 @@
+services:
+  postgres:
+    image: postgres:15
+    container_name: postgres_multi_db
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-secret}
+      POSTGRES_MULTIPLE_DATABASES: reservations:user1:secret1,users:user2:secret2,orders:user3:secret3,tracking:user4:secret4,analytics:user5:secret5
+    volumes:
+      - ./init-multiple-databases.sh:/docker-entrypoint-initdb.d/init-multiple-databases.sh
+      - postgres_data_volume:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    restart: unless-stopped
+    command:
+      - "postgres"
+      - "-c"
+      - "wal_level=logical"
+    networks:
+      - appNet
+
+  kafka:
+    image: bitnamilegacy/kafka:4.0.0
+    container_name: paypal-demo-kafka
+    environment:
+      KAFKA_CFG_NODE_ID: 1
+      KAFKA_CFG_PROCESS_ROLES: controller,broker
+      KAFKA_CFG_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093,EXTERNAL://:29092
+      KAFKA_CFG_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_CFG_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_CFG_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CFG_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,EXTERNAL://kafka:29092
+      KAFKA_CFG_LOG_RETENTION_HOURS: 168
+      KAFKA_CFG_LOG_RETENTION_BYTES: 1073741824
+    volumes:
+      - kafka_data:/bitnami/kafka
+    networks:
+      - appNet
+    ports:
+      - "9092:9092"
+      - "29092:29092"
+
+  kafka-connect:
+    image: confluentinc/cp-kafka-connect:7.9.0
+    container_name: paypal-demo-kafka-connect
+    depends_on:
+      - kafka
+    environment:
+      CONNECT_BOOTSTRAP_SERVERS: kafka:9092
+      CONNECT_REST_PORT: 8083
+      CONNECT_GROUP_ID: kafka-connect
+      CONNECT_CONFIG_STORAGE_TOPIC: kafka-connect-config
+      CONNECT_CONFIG_STORAGE_REPLICATION_FACTOR: 1
+      CONNECT_OFFSET_STORAGE_TOPIC: kafka-connect-offset
+      CONNECT_OFFSET_STORAGE_REPLICATION_FACTOR: 1
+      CONNECT_OFFSET_STORAGE_PARTITIONS: -1
+      CONNECT_OFFSET_PARTITION_NAME: kafka-connect.1
+      CONNECT_STATUS_STORAGE_TOPIC: kafka-connect-status
+      CONNECT_STATUS_STORAGE_REPLICATION_FACTOR: 1
+      CONNECT_STATUS_STORAGE_PARTITIONS: -1
+      CONNECT_KEY_CONVERTER: org.apache.kafka.connect.storage.StringConverter
+      CONNECT_VALUE_CONVERTER: org.apache.kafka.connect.json.JsonConverter
+      CONNECT_INTERNAL_KEY_CONVERTER: org.apache.kafka.connect.storage.StringConverter
+      CONNECT_INTERNAL_VALUE_CONVERTER: org.apache.kafka.connect.json.JsonConverter
+      CONNECT_PRODUCER_INTERCEPTOR_CLASSES: io.confluent.monitoring.clients.interceptor.MonitoringProducerInterceptor
+      CONNECT_CONSUMER_INTERCEPTOR_CLASSES: io.confluent.monitoring.clients.interceptor.MonitoringConsumerInterceptor
+      CONNECT_REST_ADVERTISED_HOST_NAME: kafka-connect
+      CONNECT_PLUGIN_PATH: /usr/share/java,/usr/share/confluent-hub-components
+      CONNECT_LOG4J_LOGGERS: org.reflections=ERROR
+    volumes:
+      - kafka_connect_plugins:/usr/share/confluent-hub-components
+    networks:
+      - appNet
+    command:
+      - bash
+      - -c
+      - |
+        echo "Installing Debezium connector..."
+        confluent-hub install debezium/debezium-connector-postgresql:3.0.8 --no-prompt
+        echo "Starting Kafka Connect..."
+        /etc/confluent/docker/run
+    
+
+  kafka-ui:
+    image: provectuslabs/kafka-ui:latest
+    container_name: paypal-demo-kafka-ui
+    depends_on:
+      - kafka
+    ports:
+      - "8084:8080"
+    networks:
+      - appNet
+    environment:
+      KAFKA_CLUSTERS_0_NAME: local
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:9092
+      KAFKA_CLUSTERS_0_KAFKACONNECT_0_NAME: first
+      KAFKA_CLUSTERS_0_KAFKACONNECT_0_ADDRESS: http://kafka-connect:8083
+      DYNAMIC_CONFIG_ENABLED: "true"
+
+  # Setup Debezium connector
+  setup-connector:
+    image: curlimages/curl:latest
+    container_name: setup-connector
+    depends_on:
+      - kafka-connect
+      - postgres
+    restart: no
+    command:
+      - sh
+      - -c
+      - |
+        echo "Waiting for Kafka Connect to become available..."
+        until curl -s -f http://kafka-connect:8083/connectors; do
+          echo "Kafka Connect not ready yet, retrying..."
+          sleep 5
+        done
+
+        echo "Kafka Connect is up. Attempting to register connector..."
+        RESPONSE=$$(curl -s -o /dev/null -w "%{http_code}" -X POST \
+          -H "Content-Type: application/json" \
+          --data '{
+            "name": "paypal-outbox-connector", 
+            "config": {
+              "slot.name": "orders_slot",
+              "connector.class": "io.debezium.connector.postgresql.PostgresConnector",
+              "database.hostname": "postgres",
+              "database.port": "5432",
+              "database.user": "postgres",
+              "database.password": "secret",
+              "database.dbname": "orders",
+              "database.server.name": "paypal",
+              "table.include.list": "public.paypal_outbox_events,public.payment_order", 
+              "topic.prefix": "paypal",
+              "transforms": "unwrap",
+              "transforms.unwrap.type": "io.debezium.transforms.ExtractNewRecordState",
+              "transforms.unwrap.drop.tombstones": "true",
+              "plugin.name": "pgoutput",
+              "key.converter.schemas.enable": "false",
+              "value.converter.schemas.enable": "false",
+              "value.converter": "org.apache.kafka.connect.json.JsonConverter",
+              "key.converter": "org.apache.kafka.connect.storage.StringConverter",
+              "snapshot.mode": "initial"
+            }
+          }' http://kafka-connect:8083/connectors/)
+
+        if [ "$$RESPONSE" -eq 201 ] || [ "$$RESPONSE" -eq 409 ]; then
+          echo "Connector registered successfully (or already exists). Exiting."
+          exit 0
+        else
+          echo "Failed to register connector. Status code: $$RESPONSE"
+          exit 1
+        fi
+  
+
+
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.2.3
+    container_name: keycloak-userAuth
+    ports:
+      - "8080:8080"
+    environment:
+      KC_DB: postgres
+      KC_DB_URL_HOST: postgres-keycloak
+      KC_DB_PORT: 5432
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: keycloak
+      KC_DB_DATABASE: keycloak
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: password
+      KC_HOSTNAME: http://keycloak:8080   # **hostname DNS interno**
+      KC_HOSTNAME_STRICT: true
+      KC_HTTP_ENABLED: true
+
+    command:
+      - start-dev
+      - --import-realm
+    volumes:
+      - ./keycloak/:/opt/keycloak/data/import/
+      - ./themes:/opt/keycloak/themes                 # add JS script for birthdate validation b/n 1900-01-01 and today
+    depends_on:
+      - postgres-keycloak
+    networks:
+      - appNet
+    extra_hosts:
+    - "localhost:host-gateway"
+
+  postgres-keycloak:
+    container_name: post1
+    image: postgres:15
+    environment:
+      POSTGRES_DB: keycloak
+      POSTGRES_USER: keycloak
+      POSTGRES_PASSWORD: keycloak
+    volumes:
+      - postgres-keycloak_data:/var/lib/postgresql/data
+    networks:
+      - appNet
+
+  rabbitmq:
+    image: rabbitmq:3.11-management
+    container_name: rabbitmq
+    ports:
+      - "5672:5672"     # AMQP protocol
+      - "15672:15672"   # Management UI
+      - "1883:1883"     # MQTT protocol
+      - "15675:15675"
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    command: >
+      sh -c "rabbitmq-plugins enable --offline rabbitmq_mqtt rabbitmq_web_mqtt rabbitmq_management && rabbitmq-server"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+
+  car-simulator:
+    build:
+      context: ./simulations/car-simulation
+      dockerfile: Dockerfile
+    depends_on:
+      - rabbitmq
+    environment:
+      BROKER: "rabbitmq"
+      PORT: 1883
+      USERNAME: "guest"
+      PASSWORD: "guest"
+    restart: unless-stopped
+
+
+  loki:
+    image: grafana/loki:latest
+    container_name: loki
+    ports:
+      - "3100:3100"
+    volumes:
+      - ./loki-config.yml:/etc/loki/loki-config.yml:ro
+    command: -config.file=/etc/loki/loki-config.yml
+    depends_on:
+      - promtail
+
+  promtail:
+    image: grafana/promtail:latest
+    volumes:
+      - ./promtail-config.yml:/etc/promtail/config.yml:ro
+      - ./logs:/app/logs:ro   # <-- i log dei microservizi locali
+      - /var/log:/var/log:ro  # opzionale, se vuoi log di sistema
+    command: -config.file=/etc/promtail/config.yml
+
+  prometheus:
+    container_name: prometheus
+    image: prom/prometheus:v2.46.0
+    ports:
+      - "9091:9090"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml
+  grafana:
+    image: grafana/grafana:latest
+    ports:
+      - "3000:3000"
+    depends_on:
+      - loki
+    volumes:
+      - ./monitoring/grafana/dashboards:/etc/grafana/dashboards
+      - ./monitoring/grafana/provisioning/dashboards:/etc/grafana/provisioning/dashboards
+
+  react-app:
+    container_name: react-app
+    build:
+      context: ./reservation-frontend
+      dockerfile: Dockerfile
+    ports:
+      - "3001:80"
+    networks:
+      - appNet
+    env_file:
+      - ./reservation-frontend/.env.docker
+
+  zipkin:
+    image: openzipkin/zipkin:latest
+    container_name: zipkin
+    ports:
+      - "9411:9411"
+    networks:
+      - appNet
+
+#Microservices
+  analytics-service:
+    build:
+      context: ./AnalyticsService
+      dockerfile: Dockerfile
+    container_name: analytics-service
+    ports:
+      - "8085:8085"
+    environment:
+      - SPRING_PROFILES_ACTIVE=dev
+    depends_on:
+      - user-management-service
+      - postgres
+    networks:
+      - appNet
+
+  api-gateway:
+    build:
+      context: ./APIGateway
+      dockerfile: Dockerfile
+    container_name: api-gateway
+    ports:
+      - "8083:8083"
+    environment:
+      - SPRING_PROFILES_ACTIVE=dev
+      - CORS_ALLOWED_ORIGIN=http://react-app:80
+    depends_on:
+      - analytics-service
+      - payment-service
+      - tracking-service
+      - user-management-service
+      - keycloak
+      - postgres
+    networks:
+      - appNet
+
+  payment-service:
+    build:
+      context: ./PaymentService
+      dockerfile: Dockerfile
+    container_name: payment-service
+    ports:
+      - "8082:8082"
+    environment:
+      - SPRING_PROFILES_ACTIVE=dev
+    depends_on:
+      - user-management-service
+      - postgres
+    networks:
+      - appNet
+
+  tracking-service:
+    build:
+      context: ./TrackingService
+      dockerfile: Dockerfile
+    container_name: tracking-service
+    ports:
+      - "8086:8086"
+    environment:
+      - SPRING_PROFILES_ACTIVE=dev
+    depends_on:
+      - user-management-service
+      - postgres
+    networks:
+      - appNet
+
+  user-management-service:
+    build:
+      context: ./UserManagementService
+      dockerfile: Dockerfile
+    container_name: user-management-service
+    ports:
+      - "8081:8081"
+    environment:
+      - SPRING_PROFILES_ACTIVE=dev
+    depends_on:
+      - postgres
+      - keycloak
+      - postgres-keycloak
+    networks:
+      - appNet
+
+  reservation-service:
+    build:
+      context: ./ReservationService
+      dockerfile: Dockerfile
+    container_name: reservation-service
+    ports:
+      - "8087:8087"
+    environment:
+      - SPRING_PROFILES_ACTIVE=dev
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/reservations
+      - SPRING_DATASOURCE_USERNAME=user1
+      - SPRING_DATASOURCE_PASSWORD=secret1
+    depends_on:
+      - user-management-service
+      - postgres
+    networks:
+      - appNet
+
+volumes:
+  postgres_data_volume:
+  kafka_data:
+  kafka_connect_plugins:
+  postgres-keycloak_data:
+  rabbitmq_data:
+
+networks:
+  appNet:
+    driver: bridge

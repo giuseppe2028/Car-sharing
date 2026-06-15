@@ -1,0 +1,135 @@
+/* Modal Container */
+.car-modal-container {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 90vw;
+    max-width: 1000px;
+    max-height: 85vh;
+    overflow-y: auto;
+    background: #16213e;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+    padding: 40px;
+    border-radius: 20px;
+    color: white;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+/* Header */
+.car-modal-header {
+    margin-bottom: 32px;
+    padding-bottom: 16px;
+    border-bottom: 2px solid rgba(255, 255, 255, 0.1);
+}
+
+.car-modal-title {
+    font-size: 28px;
+    font-weight: 700;
+    color: #ffffff;
+    margin: 0;
+}
+
+/* Form Sections */
+.car-modal-section {
+    margin-bottom: 32px;
+}
+
+.car-modal-section-title {
+    font-size: 18px;
+    font-weight: 600;
+    color: #ffffff;
+    margin-bottom: 16px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+/* Grid Layout */
+.car-modal-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 20px;
+}
+
+/* Array Fields Container */
+.car-modal-arrays {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 32px;
+    margin-top: 24px;
+}
+
+.car-modal-array-section {
+    background: #0f3460;
+    padding: 20px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.car-modal-array-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+}
+
+.car-modal-array-title {
+    font-size: 16px;
+    font-weight: 600;
+    color: #ffffff;
+}
+
+.car-modal-array-item {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+/* Actions */
+.car-modal-actions {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 32px;
+    padding-top: 24px;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.car-modal-actions-right {
+    display: flex;
+    gap: 12px;
+}
+
+/* Scrollbar personalizzata */
+.car-modal-container::-webkit-scrollbar {
+    width: 8px;
+}
+
+.car-modal-container::-webkit-scrollbar-track {
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 10px;
+}
+
+.car-modal-container::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.2);
+    border-radius: 10px;
+}
+
+.car-modal-container::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.3);
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .car-modal-container {
+        width: 95vw;
+        padding: 24px;
+    }
+
+    .car-modal-arrays {
+        grid-template-columns: 1fr;
+    }
+
+    .car-modal-grid {
+        grid-template-columns: 1fr;
+    }
+}

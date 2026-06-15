@@ -1,0 +1,46 @@
+.vehicle-catalogue {
+    text-align: center;
+    min-height: 100dvh;      /* piena altezza del viewport */
+    display: flex;
+    flex-direction: column;  /* contenuto in colonna */
+}
+
+.vehicle-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+    justify-content: left;
+    margin-top: 5px;
+    flex-direction: row;
+}
+
+.vehicle-list-container {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 5rem;
+    justify-content: center;
+    padding: 2rem;
+    width: 100%;
+    max-width: 1400px;
+    margin: 0 auto;
+
+}
+
+.vehicle-card-container {
+    display: flex;
+    justify-content: center;
+}
+
+/* Per dispositivi con schermi più piccoli */
+@media (max-width: 768px) {
+    .vehicle-card-container {
+        width: calc(50% - 16px); /* 2 card per riga sui tablet */
+    }
+}
+
+/* Per dispositivi mobili */
+@media (max-width: 480px) {
+    .vehicle-card-container {
+        width: 100%; /* 1 card per riga sui dispositivi mobili */
+    }
+}

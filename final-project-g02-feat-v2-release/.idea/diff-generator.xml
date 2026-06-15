@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="DiffGenerationConfig">
+    <option name="sourceModelValue" value="ReservationService.main:ReservationService.main" />
+    <option name="targetDbValue" value="09ef15b2-ba0d-4f3b-badc-9340128e6602__reservations_public" />
+  </component>
+</project>

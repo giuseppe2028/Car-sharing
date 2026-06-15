@@ -1,0 +1,2 @@
+rootProject.name = "final-project-g02"
+include("AnalyticsService","APIGateway","PaymentService","TrackingService","UserManagementService", "ReservationService")

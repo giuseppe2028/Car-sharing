@@ -1,0 +1,5 @@
+INSERT INTO user_info (id, name, surname, username, mail, birthdate, driving_license, reliability_score, role, num_rentals) VALUES
+                                                                                                                                (1, 'Luca', 'Rossi', 'lucarossi', 'luca.rossi@example.com', '2003-12-18', 'B1234567', 5, 'CUSTOMER', 0),
+                                                                                                                                (2, 'Maria', 'Bianchi', 'mariab', 'maria.bianchi@example.com', '1998-05-22', 'C7654321', 3, 'STAFF', 0),
+                                                                                                                                (3, 'Giulia', 'Verdi', 'giuliav', 'giulia.verdi@example.com', '1996-09-14', 'B3456789', 2, 'FLEET_MANAGER', 0),
+                                                                                                                                (4, 'Marco', 'Neri', 'marcon', 'marco.neri@example.com', '1988-07-03', 'D9876543', 1, 'MANAGER', 0)

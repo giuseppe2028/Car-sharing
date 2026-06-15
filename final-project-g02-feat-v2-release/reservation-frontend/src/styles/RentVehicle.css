@@ -1,0 +1,15 @@
+.rent-container {
+    margin:0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 70vh;
+}
+
+.rent-card {
+    width: 100%;
+    max-width: 500px;
+    padding: 12px;
+    background-color: #1e1e1e;
+    color: #ffffff;
+}
